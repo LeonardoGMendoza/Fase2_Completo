@@ -1,0 +1,6 @@
+pyspark>=3.5.0
+delta-spark>=3.0.0
+streamlit>=1.30.0
+pandas>=2.0.0
+plotly>=5.18.0
+pymongo>=4.6.0
