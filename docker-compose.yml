@@ -17,7 +17,7 @@ services:
     container_name: mongo_express_fase2
     restart: always
     ports:
-      - "8081:8081"
+      - "8085:8081"
     environment:
       ME_CONFIG_MONGODB_SERVER: mongodb
       ME_CONFIG_MONGODB_PORT: 27017
