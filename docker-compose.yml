@@ -12,7 +12,6 @@ services:
       MONGO_INITDB_DATABASE: tech_challenge_fase2
     restart: unless-stopped
 
-  # Opcional: Mongo Express para visualizar os dados via navegador
   mongo-express:
     image: mongo-express
     container_name: mongo_express_fase2
@@ -23,6 +22,18 @@ services:
       ME_CONFIG_MONGODB_SERVER: mongodb
       ME_CONFIG_MONGODB_PORT: 27017
       ME_CONFIG_BASICAUTH: false
+    depends_on:
+      - mongodb
+
+  dashboard:
+    build: .
+    container_name: streamlit_dashboard_fase2
+    restart: always
+    ports:
+      # Mapeando a porta 8080 (suportada pelo Cloudflare) para a 8501 do Streamlit
+      - "8080:8501"
+    volumes:
+      - .:/app
     depends_on:
       - mongodb
 
