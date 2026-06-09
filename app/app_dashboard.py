@@ -1,169 +1,69 @@
 import streamlit as st
 import pandas as pd
-import plotly.express as px
-import numpy as np
 
-# ==============================================================================
-# 1. ARQUITETURA DA INTERFACE & CONFIGURAÇÕES EXECUTIVAS
-# ==============================================================================
-st.set_page_config(
-    page_title="Data Lakehouse Analytics | Alfabetização Brasil",
-    layout="wide",
-    page_icon="🏫",
-    initial_sidebar_state="expanded"
-)
+st.set_page_config(page_title="Dashboard de Vendas", page_icon="🛒", layout="wide")
 
-# Estilização CSS customizada para garantir identidade visual sóbria
 st.markdown("""
     <style>
-    .metric-card { background-color: #1e2430; padding: 15px; border-radius: 8px; border-left: 5px solid #f1c40f; }
-    .stAlert { border-radius: 8px; }
+    .main { background-color: #1a1a1a; color: white; }
+    h1, h2, h3, p, div { color: white !important; }
+    .metric-card { 
+        background-color: #333333; 
+        border-radius: 10px; 
+        padding: 20px; 
+        text-align: center; 
+        box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.5); 
+    }
+    .metric-value { font-size: 2em; font-weight: bold; color: #4CAF50; }
+    .metric-title { font-size: 1.2em; margin-bottom: 10px; }
     </style>
 """, unsafe_allow_html=True)
 
-# ==============================================================================
-# 2. CAMADA DE DADOS & STORYTELLING INTEGRADO (SIMULAÇÃO NOSQL / DATABRICKS)
-# ==============================================================================
-@st.cache_data(ttl=3600)  # Cache sênior de performance para evitar acessos redundantes
-def carregar_pipeline_data():
-    """
-    Simula uma requisição para a camada Gold persistida pelo Caio (NoSQL).
-    Se houver falha de infraestrutura, aciona o fallback estatístico baseado 
-    nos parâmetros reais da Pesquisa Alfabetiza Brasil.
-    """
-    try:
-        # Aqui entraria a conexão real do Caio: pymongo.MongoClient()
-        # Como estamos na fase de homologação, estruturamos o DataFrame analítico
-        municipios = [
-            'São Paulo', 'Campinas', 'Ribeirão Preto', 'Franca', 'Santos', 
-            'São Bernardo do Campo', 'São José dos Campos', 'Sorocaba', 'Osasco', 'Mogi das Cruzes'
-        ]
-        
-        np.random.seed(42) # Reprodutibilidade estatística exigida por MLOps
-        
-        dados = {
-            'municipio': municipios,
-            'estado': ['SP'] * len(municipios),
-            # Gerando proficiências realistas ao redor do ponto crítico de 743 pontos
-            'proficiencia_media': [731.8, 729.5, 748.0, 765.2, 752.1, 744.3, 758.9, 736.4, 721.0, 749.6],
-            'qtd_alunos_avaliados': [19500, 4300, 2800, 1450, 1900, 3100, 2400, 2900, 5100, 1800],
-            'vulnerabilidade_social': ['Alta', 'Média', 'Baixa', 'Média', 'Baixa', 'Média', 'Baixa', 'Média', 'Alta', 'Média']
-        }
-        
-        df = pd.DataFrame(dados)
-        
-        # 🎯 Regra de Ouro da FIAP: Ponto de corte científico (Saeb 2023)
-        df['status_alfabetizacao'] = df['proficiencia_media'].apply(
-            lambda x: 'Alfabetizado (≥ 743 pts)' if x >= 743 else 'Atenção (< 743 pts)'
-        )
-        return df
-    except Exception as e:
-        st.error(f"Falha crítica na conexão com a camada Gold NoSQL: {e}")
-        return pd.DataFrame()
+st.title("🛒 Monitor de Performance - E-commerce e Vendas")
+st.markdown("Fase 2: Data Architecture, Pipeline Medallion e Persistência Poliglota NoSQL")
 
-df = carregar_pipeline_data()
+# Dados simulados (pois o banco NoSQL ainda será populado pelo Caio)
+dados = {
+    "Categoria": ["Eletrônicos", "Roupas", "Casa", "Alimentos", "Eletrônicos", "Roupas"],
+    "Estado": ["SP", "RJ", "MG", "SP", "BA", "SC"],
+    "Canal": ["Online", "Loja Física", "Online", "Loja Física", "Online", "Online"],
+    "Valor Total": [1500.50, 300.00, 850.75, 120.00, 2300.00, 450.00],
+    "Quantidade": [2, 3, 1, 5, 1, 2]
+}
+df = pd.DataFrame(dados)
 
-# ==============================================================================
-# 3. SIDEBAR - CONTROLADORES DE FILTROS (Maturidade Analítica)
-# ==============================================================================
-st.sidebar.markdown("# ⚙️ Painel de Controle")
+# Sidebar
 st.sidebar.title("Filtros Estratégicos")
-st.sidebar.markdown("Use os parâmetros abaixo para simular cenários de corte orçamentário e intervenção:")
+st.sidebar.markdown("Use os parâmetros abaixo para simular cenários de vendas:")
+filtro_canal = st.sidebar.multiselect("Filtrar por Canal de Venda:", options=df["Canal"].unique(), default=df["Canal"].unique())
+filtro_categoria = st.sidebar.multiselect("Filtrar por Categoria:", options=df["Categoria"].unique(), default=df["Categoria"].unique())
 
-status_selecionado = st.sidebar.multiselect(
-    "Filtrar por Status Saeb:",
-    options=df['status_alfabetizacao'].unique(),
-    default=df['status_alfabetizacao'].unique()
-)
+df_filtrado = df[(df["Canal"].isin(filtro_canal)) & (df["Categoria"].isin(filtro_categoria))]
 
-vulnerabilidade_selecionada = st.sidebar.multiselect(
-    "Nível de Vulnerabilidade Social:",
-    options=df['vulnerabilidade_social'].unique(),
-    default=df['vulnerabilidade_social'].unique()
-)
+# KPIs
+receita_total = df_filtrado["Valor Total"].sum()
+vendas_totais = df_filtrado["Quantidade"].sum()
+ticket_medio = receita_total / vendas_totais if vendas_totais > 0 else 0
 
-# Aplicando os filtros dinamicamente
-df_filtrado = df[
-    (df['status_alfabetizacao'].isin(status_selecionado)) &
-    (df['vulnerabilidade_social'].isin(vulnerabilidade_selecionada))
-]
-
-# ==============================================================================
-# 4. STORYTELLING VISUAL & PAINEL DE CONTROLE EXECUTIVO
-# ==============================================================================
-st.title("🏫 Monitor de Performance - Compromisso Nacional Criança Alfabetizada")
-st.caption("Fase 2: Data Architecture, Pipeline Medallion e Persistência Poliglota NoSQL")
-st.markdown("---")
-
-# 📊 Camada de Métricas Principais (KPI Cards)
 col1, col2, col3, col4 = st.columns(4)
 with col1:
-    st.metric(label="🏙️ Municípios Monitorados", value=f"{df_filtrado['municipio'].nunique()}")
+    st.markdown(f'<div class="metric-card"><div class="metric-title">💰 Receita Total</div><div class="metric-value">R$ {receita_total:,.2f}</div></div>', unsafe_allow_html=True)
 with col2:
-    st.metric(label="👶 Alunos Avaliados", value=f"{df_filtrado['qtd_alunos_avaliados'].sum():,}")
+    st.markdown(f'<div class="metric-card"><div class="metric-title">📦 Itens Vendidos</div><div class="metric-value">{vendas_totais}</div></div>', unsafe_allow_html=True)
 with col3:
-    prof_global = df_filtrado['proficiencia_media'].mean() if not df_filtrado.empty else 0
-    st.metric(label="📈 Proficiência Média Global", value=f"{prof_global:.1f} pts")
+    st.markdown(f'<div class="metric-card"><div class="metric-title">📈 Ticket Médio</div><div class="metric-value">R$ {ticket_medio:,.2f}</div></div>', unsafe_allow_html=True)
 with col4:
-    # Vinculando o trabalho do Caio e Leonardo com maestria técnica
-    st.metric(label="🔋 Camada de Persistência", value="NoSQL Actived", delta="Spark Pipeline Link OK")
+    st.markdown(f'<div class="metric-card"><div class="metric-title">🗄️ Camada de Persistência</div><div class="metric-value" style="color:yellow; font-size: 1.2em;">Aguardando NoSQL (Caio)</div></div>', unsafe_allow_html=True)
 
-st.markdown("---")
+st.divider()
 
-# 📉 Distribuição Gráfica Avançada
-col_esq, col_dir = st.columns([2, 3]) # Coluna da direita levemente maior para melhor leitura do gráfico de barras
+col_chart1, col_chart2 = st.columns(2)
+with col_chart1:
+    st.subheader("🎯 Receita por Categoria")
+    receita_categoria = df_filtrado.groupby("Categoria")["Valor Total"].sum().reset_index()
+    st.bar_chart(receita_categoria.set_index("Categoria"))
 
-mapa_cores = {
-    'Alfabetizado (≥ 743 pts)': '#2ecc71', 
-    'Atenção (< 743 pts)': '#e74c3c'
-}
-
-with col_esq:
-    st.subheader("🎯 Concentração por Status de Proficiência")
-    if not df_filtrado.empty:
-        fig_pie = px.pie(
-            df_filtrado, 
-            names='status_alfabetizacao', 
-            values='qtd_alunos_avaliados', 
-            hole=0.5,
-            color='status_alfabetizacao',
-            color_discrete_map=mapa_cores,
-            template='plotly_dark'
-        )
-        fig_pie.update_layout(margin=dict(t=20, b=20, l=10, r=10), showlegend=True)
-        st.plotly_chart(fig_pie, use_container_width=True)
-    else:
-        st.warning("Nenhum dado selecionado nos filtros laterais.")
-
-with col_dir:
-    st.subheader("📊 Performance de Proficiência por Município")
-    if not df_filtrado.empty:
-        fig_bar = px.bar(
-            df_filtrado.sort_values(by='proficiencia_media', ascending=False), 
-            x='municipio', 
-            y='proficiencia_media', 
-            color='status_alfabetizacao',
-            color_discrete_map=mapa_cores,
-            text_auto='.1f',
-            template='plotly_dark',
-            labels={'municipio': 'Município', 'proficiencia_media': 'Proficiência Média (SAEB)'}
-        )
-        
-        # Linha de corte científica padrão SOTA
-        fig_bar.add_hline(
-            y=743, 
-            line_dash="dash", 
-            line_color="#f1c40f", 
-            annotation_text="Nota de Corte Saeb (743 pts)", 
-            annotation_position="top left"
-        )
-        fig_bar.update_layout(yaxis_range=[680, 790], margin=dict(t=20, b=20, l=10, r=10))
-        st.plotly_chart(fig_bar, use_container_width=True)
-
-# 📑 Nota de Rodapé e Alinhamento de Negócio (Apoio à Documentação da Winny)
-st.markdown("---")
-st.info(
-    "💡 **Análise de Negócio & Governança (CRISP-DM):** Este painel consome a tabela consolidada na camada Gold. "
-    "Municípios em vermelho representam regiões prioritárias para o direcionamento de verbas do Fundo de Manutenção "
-    "e Desenvolvimento da Educação Básica (Fundeb), correlacionando o desempenho técnico à infraestrutura local."
-)
+with col_chart2:
+    st.subheader("📍 Receita por Estado")
+    receita_estado = df_filtrado.groupby("Estado")["Valor Total"].sum().reset_index()
+    st.bar_chart(receita_estado.set_index("Estado"))
