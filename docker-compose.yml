@@ -30,8 +30,8 @@ services:
     container_name: streamlit_dashboard_fase2
     restart: always
     ports:
-      # Mapeando a porta 8080 (suportada pelo Cloudflare) para a 8501 do Streamlit
-      - "8080:8501"
+      # Mapeando a porta 8880 (suportada pelo Cloudflare) para a 8501 do Streamlit
+      - "8880:8501"
     volumes:
       - .:/app
     depends_on:
